@@ -23,6 +23,7 @@ import com.expensemanagement.specification.ExpenseSpecification;
 import com.expensemanagement.util.ExpenseMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +48,9 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final FileStorageService fileStorageService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
+
+    @Value("${app.branding.default-currency:USD}")
+    private String defaultCurrency;
 
     @Override
     @Transactional
@@ -84,7 +88,9 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .title(request.getTitle().trim())
                 .description(request.getDescription().trim())
                 .amount(request.getAmount())
-                .currency(request.getCurrency() != null ? request.getCurrency() : "USD")
+                .currency(request.getCurrency() != null && !request.getCurrency().isBlank()
+                        ? request.getCurrency().trim().toUpperCase()
+                        : defaultCurrency)
                 .expenseDate(request.getExpenseDate())
                 .paymentMethod(request.getPaymentMethod())
                 .status(ExpenseStatus.PENDING)

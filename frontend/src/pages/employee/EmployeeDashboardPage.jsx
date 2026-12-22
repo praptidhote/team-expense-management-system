@@ -105,7 +105,7 @@ export const EmployeeDashboardPage = () => {
             <div className="space-y-4 text-xs text-slate-600">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                 <span className="font-semibold text-slate-800 block mb-1">Receipts Required</span>
-                All expenses over $25.00 require a readable image or PDF receipt attached.
+                All expenses over {formatCurrency(25)} require a readable image or PDF receipt attached.
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                 <span className="font-semibold text-slate-800 block mb-1">Submission Timeline</span>
@@ -158,7 +158,7 @@ export const EmployeeDashboardPage = () => {
                     <td className="px-4 py-3.5 font-medium text-slate-900">{exp.title}</td>
                     <td className="px-4 py-3.5 text-xs text-slate-500">{exp.categoryName}</td>
                     <td className="px-4 py-3.5 text-xs text-slate-500">{formatDate(exp.expenseDate)}</td>
-                    <td className="px-4 py-3.5 font-semibold text-slate-900">{formatCurrency(exp.amount)}</td>
+                    <td className="px-4 py-3.5 font-semibold text-slate-900">{formatCurrency(exp.amount, exp.currency)}</td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={exp.status} />
                     </td>

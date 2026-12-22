@@ -1,0 +1,49 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: expense-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-expense_management_db}
+      MYSQL_USER: ${MYSQL_USER:-expense_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_db_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_root_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: expense-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      PORT: 8080
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-expense_management_db}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${MYSQL_USER:-expense_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-change_me_db_password}
+      DB_DRIVER: com.mysql.cj.jdbc.Driver
+      DB_PLATFORM: org.hibernate.dialect.MySQLDialect
+      JWT_SECRET: ${JWT_SECRET:?Set a Base64-encoded 256-bit JWT_SECRET in .env}
+      H2_CONSOLE_ENABLED: "false"
+      UPLOAD_DIR: /app/uploads/receipts
+      APP_BRAND_NAME: ${APP_BRAND_NAME:-TeamExpense}
+      APP_BRAND_TAGLINE: ${APP_BRAND_TAGLINE:-Sign in to manage submissions, approvals, and budgets}
+      APP_DEFAULT_CURRENCY: ${APP_DEFAULT_CURRENCY:-INR}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+    volumes:
+      - receipt_uploads:/app/uploads/receipts
+
+volumes:
+  mysql_data:
+  receipt_uploads:

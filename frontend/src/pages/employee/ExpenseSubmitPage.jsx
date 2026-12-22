@@ -6,6 +6,8 @@ import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { Select } from '../../components/common/Select';
 import { Button } from '../../components/common/Button';
+import { useAppConfig } from '../../context/AppConfigContext';
+import { getCurrencySymbol } from '../../utils/formatters';
 import { PAYMENT_METHODS } from '../../utils/constants';
 import { Upload, Calendar, DollarSign, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -20,6 +22,7 @@ const ALLOWED_RECEIPT_EXTS = ['jpg', 'jpeg', 'png', 'pdf'];
 
 export const ExpenseSubmitPage = () => {
   const navigate = useNavigate();
+  const { defaultCurrency, supportedCurrencies } = useAppConfig();
 
   const [categories, setCategories] = useState([]);
   const [formData, setFormData] = useState({
@@ -27,6 +30,7 @@ export const ExpenseSubmitPage = () => {
     description: '',
     categoryId: '',
     amount: '',
+    currency: defaultCurrency || 'USD',
     expenseDate: getLocalToday(),
     paymentMethod: 'PERSONAL_CREDIT_CARD',
     notes: '',
@@ -122,7 +126,7 @@ export const ExpenseSubmitPage = () => {
       data.append('description', formData.description.trim());
       data.append('categoryId', formData.categoryId);
       data.append('amount', formData.amount);
-      data.append('currency', 'USD');
+      data.append('currency', formData.currency || defaultCurrency || 'USD');
       data.append('expenseDate', formData.expenseDate);
       data.append('paymentMethod', formData.paymentMethod);
       if (formData.notes) data.append('notes', formData.notes.trim());
@@ -194,9 +198,9 @@ export const ExpenseSubmitPage = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Input
-              label="Amount ($)"
+              label={`Amount (${getCurrencySymbol(formData.currency).trim()})`}
               name="amount"
               type="number"
               step="0.01"
@@ -205,6 +209,18 @@ export const ExpenseSubmitPage = () => {
               icon={DollarSign}
               value={formData.amount}
               onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+              required
+            />
+
+            <Select
+              label="Currency"
+              name="currency"
+              options={(supportedCurrencies || ['USD', 'INR', 'EUR', 'GBP']).map((c) => ({
+                value: c,
+                label: `${c} (${getCurrencySymbol(c).trim()})`,
+              }))}
+              value={formData.currency}
+              onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
               required
             />
 

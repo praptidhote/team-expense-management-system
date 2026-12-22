@@ -58,6 +58,17 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    @DisplayName("Public app config endpoint returns branding and currency defaults")
+    void publicConfigEndpoint_ReturnsDefaults() throws Exception {
+        mockMvc.perform(get("/api/auth/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.brandName").exists())
+                .andExpect(jsonPath("$.data.defaultCurrency").exists())
+                .andExpect(jsonPath("$.data.supportedCurrencies", hasItem("INR")));
+    }
+
+    @Test
     @DisplayName("Public registration ignores ADMIN role and assigns ROLE_EMPLOYEE")
     void registerWithAdminRole_AssignsEmployeeOnly() throws Exception {
         String payload = """

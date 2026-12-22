@@ -1,10 +1,12 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAppConfig } from '../../context/AppConfigContext';
 import { NotificationDropdown } from './NotificationDropdown';
 import { LogOut, User as UserIcon, Shield, Menu } from 'lucide-react';
 
 export const Navbar = ({ onToggleSidebar }) => {
   const { user, logout, isAdmin, isManager } = useAuth();
+  const { brandName } = useAppConfig();
 
   const getPrimaryRoleBadge = () => {
     if (isAdmin) return { label: 'Admin', color: 'bg-purple-50 text-purple-700 border-purple-200' };
@@ -26,10 +28,10 @@ export const Navbar = ({ onToggleSidebar }) => {
         </button>
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold text-base shadow-sm">
-            E
+            {brandName ? brandName[0].toUpperCase() : 'E'}
           </div>
           <span className="font-bold text-slate-900 tracking-tight text-base sm:text-lg">
-            Team<span className="text-brand-600">Expense</span>
+            {brandName}
           </span>
         </div>
       </div>

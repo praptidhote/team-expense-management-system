@@ -8,7 +8,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, getCurrencySymbol } from '../../utils/formatters';
 
 export const MonthlySpendChart = ({ data = [] }) => {
   if (!data || data.length === 0) {
@@ -49,7 +49,7 @@ export const MonthlySpendChart = ({ data = [] }) => {
             tickLine={false}
             axisLine={false}
             tick={{ fill: '#64748b', fontSize: 11 }}
-            tickFormatter={(value) => `$${value}`}
+            tickFormatter={(value) => `${getCurrencySymbol()}${value}`}
           />
           <Tooltip content={<CustomTooltip />} />
           <Bar

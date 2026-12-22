@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAppConfig } from '../../context/AppConfigContext';
 import {
   LayoutDashboard,
   PlusCircle,
@@ -17,6 +18,7 @@ import {
 
 export const Sidebar = ({ isOpen, onClose }) => {
   const { isAdmin, isManager } = useAuth();
+  const { brandName } = useAppConfig();
 
   const navItemClass = ({ isActive }) =>
     `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
@@ -127,7 +129,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
           {/* Footer Info */}
           <div className="pt-4 border-t border-slate-100 px-3">
-            <p className="text-[11px] text-slate-400 font-medium">TeamExpense</p>
+            <p className="text-[11px] text-slate-400 font-medium">{brandName}</p>
             <p className="text-[10px] text-slate-400">Expense Approval System v1.0.0</p>
           </div>
         </div>

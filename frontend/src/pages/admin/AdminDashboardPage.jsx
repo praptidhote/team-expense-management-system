@@ -115,7 +115,7 @@ export const AdminDashboardPage = () => {
                   <td className="px-4 py-4 font-medium text-slate-800">{exp.title}</td>
                   <td className="px-4 py-4 text-xs text-slate-500">{exp.categoryName}</td>
                   <td className="px-4 py-4 text-xs text-slate-500">{formatDate(exp.expenseDate)}</td>
-                  <td className="px-4 py-4 font-bold text-slate-900">{formatCurrency(exp.amount)}</td>
+                  <td className="px-4 py-4 font-bold text-slate-900">{formatCurrency(exp.amount, exp.currency)}</td>
                   <td className="px-4 py-4">
                     <StatusBadge status={exp.status} />
                   </td>

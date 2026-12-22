@@ -1,8 +1,41 @@
-export const formatCurrency = (amount, currency = 'USD') => {
-  if (amount === undefined || amount === null) return '$0.00';
-  return new Intl.NumberFormat('en-US', {
+let defaultCurrencyCode = import.meta.env.VITE_DEFAULT_CURRENCY || 'USD';
+
+const CURRENCY_LOCALE_MAP = {
+  INR: 'en-IN',
+  USD: 'en-US',
+  EUR: 'en-IE',
+  GBP: 'en-GB',
+};
+
+const CURRENCY_SYMBOL_MAP = {
+  INR: '₹',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+};
+
+export const setDefaultCurrency = (currency) => {
+  if (currency && typeof currency === 'string') {
+    defaultCurrencyCode = currency.trim().toUpperCase();
+  }
+};
+
+export const getDefaultCurrency = () => defaultCurrencyCode;
+
+export const getCurrencySymbol = (currency) => {
+  const code = (currency || defaultCurrencyCode || 'USD').toUpperCase();
+  return CURRENCY_SYMBOL_MAP[code] || `${code} `;
+};
+
+export const formatCurrency = (amount, currency) => {
+  const code = (currency || defaultCurrencyCode || 'USD').toUpperCase();
+  const locale = CURRENCY_LOCALE_MAP[code] || 'en-US';
+  if (amount === undefined || amount === null || Number.isNaN(Number(amount))) {
+    return `${getCurrencySymbol(code)}0.00`;
+  }
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: currency || 'USD',
+    currency: code,
     minimumFractionDigits: 2,
   }).format(amount);
 };

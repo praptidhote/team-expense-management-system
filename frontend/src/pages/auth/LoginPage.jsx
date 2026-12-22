@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAppConfig } from '../../context/AppConfigContext';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Mail, Lock, ArrowRight, AlertCircle, Clock } from 'lucide-react';
@@ -10,6 +11,7 @@ export const LoginPage = () => {
   const [searchParams] = useSearchParams();
   const sessionExpired = searchParams.get('expired') === 'true';
   const { login } = useAuth();
+  const { brandName, tagline } = useAppConfig();
 
   const [formData, setFormData] = useState({
     email: '',
@@ -49,13 +51,13 @@ export const LoginPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-brand-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="inline-flex h-12 w-12 rounded-2xl bg-brand-600 items-center justify-center text-white font-extrabold text-2xl shadow-lg shadow-brand-500/30 mb-4">
-          E
+          {brandName ? brandName[0].toUpperCase() : 'E'}
         </div>
         <h2 className="text-3xl font-extrabold tracking-tight text-white">
-          TeamExpense
+          {brandName}
         </h2>
         <p className="mt-2 text-sm text-slate-400">
-          Sign in to manage submissions, approvals, and budgets
+          {tagline}
         </p>
       </div>
 

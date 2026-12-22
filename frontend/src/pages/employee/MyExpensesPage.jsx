@@ -172,7 +172,7 @@ export const MyExpensesPage = () => {
                       {formatDate(exp.expenseDate)}
                     </td>
                     <td className="px-4 py-4 font-bold text-slate-900">
-                      {formatCurrency(exp.amount)}
+                      {formatCurrency(exp.amount, exp.currency)}
                     </td>
                     <td className="px-4 py-4">
                       <StatusBadge status={exp.status} />

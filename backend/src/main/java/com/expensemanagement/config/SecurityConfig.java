@@ -92,6 +92,7 @@ public class SecurityConfig {
                             "/api/auth/login",
                             "/api/auth/register",
                             "/api/auth/managers",
+                            "/api/auth/config",
                             "/error",
                             "/v3/api-docs/**",
                             "/swagger-ui/**"

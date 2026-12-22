@@ -141,7 +141,7 @@ export const ManagerDashboardPage = () => {
                       <span className="text-[11px] text-slate-500">{exp.categoryName}</span>
                     </td>
                     <td className="px-4 py-4 text-xs text-slate-500">{formatDate(exp.expenseDate)}</td>
-                    <td className="px-4 py-4 font-bold text-slate-900">{formatCurrency(exp.amount)}</td>
+                    <td className="px-4 py-4 font-bold text-slate-900">{formatCurrency(exp.amount, exp.currency)}</td>
                     <td className="px-4 py-4 text-right">
                       <Button
                         size="sm"
