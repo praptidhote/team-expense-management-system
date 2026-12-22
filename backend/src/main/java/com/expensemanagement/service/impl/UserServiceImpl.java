@@ -8,6 +8,7 @@ import com.expensemanagement.enums.RoleName;
 import com.expensemanagement.exception.BadRequestException;
 import com.expensemanagement.exception.ResourceNotFoundException;
 import com.expensemanagement.repository.UserRepository;
+import com.expensemanagement.security.SecurityUtils;
 import com.expensemanagement.service.AuditLogService;
 import com.expensemanagement.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -53,6 +55,11 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponse updateUserStatus(Long id, boolean active) {
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        if (!active && currentUserId != null && currentUserId.equals(id)) {
+            throw new BadRequestException("You cannot deactivate your own administrator account");
+        }
+
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
 
@@ -83,11 +90,26 @@ public class UserServiceImpl implements UserService {
             User manager = userRepository.findById(managerId)
                     .orElseThrow(() -> new ResourceNotFoundException("Manager", "id", managerId));
 
+            if (!manager.isActive()) {
+                throw new BadRequestException("Cannot assign an inactive user as manager");
+            }
+
             boolean isManagerRole = manager.getRoles().stream()
                     .anyMatch(r -> r.getName() == RoleName.ROLE_MANAGER || r.getName() == RoleName.ROLE_ADMIN);
 
             if (!isManagerRole) {
                 throw new BadRequestException("Assigned user does not hold a Manager or Admin role");
+            }
+
+            // Detect multi-hop circular reporting hierarchies (e.g., A -> B -> A)
+            Set<Long> visited = new HashSet<>();
+            visited.add(userId);
+            User cursor = manager;
+            while (cursor != null) {
+                if (!visited.add(cursor.getId())) {
+                    throw new BadRequestException("Circular reporting hierarchy detected. Assignment rejected.");
+                }
+                cursor = cursor.getManager();
             }
 
             user.setManager(manager);

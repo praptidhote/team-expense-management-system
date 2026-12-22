@@ -35,7 +35,17 @@ export const expenseService = {
     return res.data;
   },
 
-  getReceiptUrl: (id) => {
-    return `/api/expenses/${id}/receipt`;
+  getReceiptBlob: async (id) => {
+    const response = await api.get(`/expenses/${id}/receipt`, {
+      responseType: 'blob',
+    });
+    return response;
+  },
+
+  openReceipt: async (id) => {
+    const blob = await expenseService.getReceiptBlob(id);
+    const url = window.URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setTimeout(() => window.URL.revokeObjectURL(url), 60000);
   },
 };

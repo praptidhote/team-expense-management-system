@@ -16,6 +16,7 @@ public class ExpenseCreateRequest {
     private String title;
 
     @NotBlank(message = "Description is required")
+    @Size(max = 2000, message = "Description cannot exceed 2000 characters")
     private String description;
 
     @NotNull(message = "Expense category is required")
@@ -23,9 +24,11 @@ public class ExpenseCreateRequest {
 
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
+    @DecimalMax(value = "1000000.00", message = "Amount cannot exceed $1,000,000.00 per request")
     @Digits(integer = 10, fraction = 2, message = "Amount cannot have more than 2 decimal places")
     private BigDecimal amount;
 
+    @Size(min = 3, max = 3, message = "Currency must be a 3-letter ISO code")
     private String currency = "USD";
 
     @NotNull(message = "Expense date is required")
@@ -36,5 +39,6 @@ public class ExpenseCreateRequest {
     @NotNull(message = "Payment method is required")
     private PaymentMethod paymentMethod;
 
+    @Size(max = 1000, message = "Notes cannot exceed 1000 characters")
     private String notes;
 }

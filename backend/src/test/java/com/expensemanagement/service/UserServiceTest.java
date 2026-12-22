@@ -60,7 +60,7 @@ class UserServiceTest {
     void assignManager_Success() {
         User employee = User.builder().id(5L).email("emp@company.com").roles(Set.of()).build();
         Role managerRole = Role.builder().name(RoleName.ROLE_MANAGER).build();
-        User manager = User.builder().id(8L).email("mgr@company.com").firstName("Jordan").lastName("Lee").roles(Set.of(managerRole)).build();
+        User manager = User.builder().id(8L).email("mgr@company.com").firstName("Jordan").lastName("Lee").active(true).roles(Set.of(managerRole)).build();
 
         when(userRepository.findById(5L)).thenReturn(Optional.of(employee));
         when(userRepository.findById(8L)).thenReturn(Optional.of(manager));
@@ -71,5 +71,19 @@ class UserServiceTest {
         assertNotNull(response);
         assertEquals(8L, response.getManagerId());
         verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Should detect multi-hop circular reporting hierarchy")
+    void assignManager_CircularHierarchy_ThrowsBadRequest() {
+        Role managerRole = Role.builder().name(RoleName.ROLE_MANAGER).build();
+        User managerA = User.builder().id(1L).email("a@company.com").active(true).roles(Set.of(managerRole)).build();
+        User managerB = User.builder().id(2L).email("b@company.com").active(true).manager(managerA).roles(Set.of(managerRole)).build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(managerA));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(managerB));
+
+        assertThrows(BadRequestException.class, () -> userService.assignManager(1L, 2L));
+        verify(userRepository, never()).save(any());
     }
 }

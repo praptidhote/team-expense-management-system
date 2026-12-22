@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { userService } from '../../services/userService';
+import { authService } from '../../services/authService';
 import { Input } from '../../components/common/Input';
 import { Select } from '../../components/common/Select';
 import { Button } from '../../components/common/Button';
@@ -19,7 +19,6 @@ export const RegisterPage = () => {
     department: '',
     jobTitle: '',
     managerId: '',
-    role: 'EMPLOYEE',
   });
 
   const [managers, setManagers] = useState([]);
@@ -29,8 +28,13 @@ export const RegisterPage = () => {
   useEffect(() => {
     const loadManagers = async () => {
       try {
-        const res = await userService.getActiveManagers();
-        setManagers(res.map((m) => ({ value: m.id, label: `${m.fullName} (${m.email})` })));
+        const res = await authService.getPublicManagers();
+        setManagers(
+          (res || []).map((m) => ({
+            value: m.id,
+            label: m.department ? `${m.fullName} — ${m.department}` : m.fullName,
+          }))
+        );
       } catch (err) {
         console.warn('Could not load manager list');
       }
@@ -141,27 +145,15 @@ export const RegisterPage = () => {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Select
-                label="Assigned Manager"
-                name="managerId"
-                placeholder="Select assigned manager"
-                options={managers}
-                value={formData.managerId}
-                onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
-                helperText="Manager who approves your expenses"
-              />
-              <Select
-                label="Account Role"
-                name="role"
-                options={[
-                  { value: 'EMPLOYEE', label: 'Employee' },
-                  { value: 'MANAGER', label: 'Manager' },
-                ]}
-                value={formData.role}
-                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              />
-            </div>
+            <Select
+              label="Assigned Manager (Optional)"
+              name="managerId"
+              placeholder="Select assigned manager"
+              options={managers}
+              value={formData.managerId}
+              onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
+              helperText="New accounts start with Employee privileges. Contact an admin for role promotions."
+            />
 
             <Button
               type="submit"

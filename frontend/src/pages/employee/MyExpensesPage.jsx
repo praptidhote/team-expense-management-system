@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { expenseService } from '../../services/expenseService';
 import { categoryService } from '../../services/categoryService';
 import { Card } from '../../components/common/Card';
@@ -15,6 +15,7 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 import { PlusCircle, Search, Filter, Ban, Eye, AlertTriangle } from 'lucide-react';
 
 export const MyExpensesPage = () => {
+  const navigate = useNavigate();
   const [expenses, setExpenses] = useState([]);
   const [pageInfo, setPageInfo] = useState({ page: 0, size: 10, totalPages: 0, totalElements: 0 });
   const [categories, setCategories] = useState([]);
@@ -142,7 +143,7 @@ export const MyExpensesPage = () => {
             title="No expense requests found"
             description="You have not submitted any expenses matching the current filters."
             actionLabel="Submit New Expense"
-            onAction={() => window.location.href = '/submit-expense'}
+            onAction={() => navigate('/submit-expense')}
           />
         ) : (
           <div className="overflow-x-auto">

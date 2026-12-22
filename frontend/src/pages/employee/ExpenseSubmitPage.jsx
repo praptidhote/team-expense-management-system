@@ -9,6 +9,15 @@ import { Button } from '../../components/common/Button';
 import { PAYMENT_METHODS } from '../../utils/constants';
 import { Upload, Calendar, DollarSign, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 
+const getLocalToday = () => {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - offset).toISOString().split('T')[0];
+};
+
+const ALLOWED_RECEIPT_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
+const ALLOWED_RECEIPT_EXTS = ['jpg', 'jpeg', 'png', 'pdf'];
+
 export const ExpenseSubmitPage = () => {
   const navigate = useNavigate();
 
@@ -18,16 +27,25 @@ export const ExpenseSubmitPage = () => {
     description: '',
     categoryId: '',
     amount: '',
-    expenseDate: new Date().toISOString().split('T')[0],
+    expenseDate: getLocalToday(),
     paymentMethod: 'PERSONAL_CREDIT_CARD',
     notes: '',
   });
 
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (receiptPreview) {
+        URL.revokeObjectURL(receiptPreview);
+      }
+    };
+  }, [receiptPreview]);
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -44,21 +62,47 @@ export const ExpenseSubmitPage = () => {
     loadCategories();
   }, []);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setError('Receipt file size must be less than 5MB');
-        return;
-      }
-      setReceiptFile(file);
-      if (file.type.startsWith('image/')) {
-        setReceiptPreview(URL.createObjectURL(file));
-      } else {
-        setReceiptPreview(null);
-      }
-      setError('');
+  const validateAndSelectFile = (file) => {
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!ALLOWED_RECEIPT_EXTS.includes(ext) || (file.type && !ALLOWED_RECEIPT_TYPES.includes(file.type))) {
+      setError('Invalid file type. Only JPG, PNG, and PDF receipts are allowed.');
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Receipt file size must be less than 5MB');
+      return;
+    }
+    if (receiptPreview) {
+      URL.revokeObjectURL(receiptPreview);
+    }
+    setReceiptFile(file);
+    if (file.type.startsWith('image/')) {
+      setReceiptPreview(URL.createObjectURL(file));
+    } else {
+      setReceiptPreview(null);
+    }
+    setError('');
+  };
+
+  const handleFileChange = (e) => {
+    validateAndSelectFile(e.target.files[0]);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    validateAndSelectFile(e.dataTransfer.files[0]);
   };
 
   const handleSubmit = async (e) => {
@@ -168,7 +212,7 @@ export const ExpenseSubmitPage = () => {
               label="Expense Date"
               name="expenseDate"
               type="date"
-              max={new Date().toISOString().split('T')[0]}
+              max={getLocalToday()}
               icon={Calendar}
               value={formData.expenseDate}
               onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
@@ -197,7 +241,16 @@ export const ExpenseSubmitPage = () => {
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Receipt Attachment (Optional but recommended)
             </label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-xl hover:border-brand-400 transition-colors bg-slate-50/50">
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-xl transition-colors ${
+                isDragging
+                  ? 'border-brand-500 bg-brand-50/60'
+                  : 'border-slate-300 bg-slate-50/50 hover:border-brand-400'
+              }`}
+            >
               <div className="space-y-2 text-center">
                 {receiptPreview ? (
                   <div className="flex flex-col items-center">

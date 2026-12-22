@@ -3,6 +3,7 @@ package com.expensemanagement.service.impl;
 import com.expensemanagement.dto.request.LoginRequest;
 import com.expensemanagement.dto.request.RegisterRequest;
 import com.expensemanagement.dto.response.AuthResponse;
+import com.expensemanagement.dto.response.ManagerOptionResponse;
 import com.expensemanagement.dto.response.UserResponse;
 import com.expensemanagement.entity.Role;
 import com.expensemanagement.entity.User;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,17 +73,9 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("An account with this email address already exists.");
         }
 
-        RoleName roleName = RoleName.ROLE_EMPLOYEE;
-        if (request.getRole() != null) {
-            String roleUpper = request.getRole().trim().toUpperCase();
-            if (roleUpper.contains("MANAGER")) {
-                roleName = RoleName.ROLE_MANAGER;
-            } else if (roleUpper.contains("ADMIN")) {
-                roleName = RoleName.ROLE_ADMIN;
-            }
-        }
-
-        final RoleName targetRole = roleName;
+        // Security: Always assign ROLE_EMPLOYEE on public self-registration.
+        // Role elevations (MANAGER/ADMIN) must only be performed by an authorized administrator.
+        final RoleName targetRole = RoleName.ROLE_EMPLOYEE;
         Role assignedRole = roleRepository.findByName(targetRole)
                 .orElseGet(() -> roleRepository.save(Role.builder().name(targetRole).description(targetRole.name()).build()));
 
@@ -90,7 +84,11 @@ public class AuthServiceImpl implements AuthService {
 
         User manager = null;
         if (request.getManagerId() != null) {
-            manager = userRepository.findById(request.getManagerId()).orElse(null);
+            User candidate = userRepository.findById(request.getManagerId()).orElse(null);
+            if (candidate != null && candidate.isActive() && candidate.getRoles().stream()
+                    .anyMatch(r -> r.getName() == RoleName.ROLE_MANAGER || r.getName() == RoleName.ROLE_ADMIN)) {
+                manager = candidate;
+            }
         }
 
         User user = User.builder()
@@ -127,6 +125,18 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", currentUserId));
 
         return mapToUserResponse(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ManagerOptionResponse> getPublicManagerOptions() {
+        return userRepository.findActiveUsersByRoleName(RoleName.ROLE_MANAGER).stream()
+                .map(m -> ManagerOptionResponse.builder()
+                        .id(m.getId())
+                        .fullName(m.getFullName())
+                        .department(m.getDepartment())
+                        .build())
+                .collect(Collectors.toList());
     }
 
     private AuthResponse buildAuthResponse(User user, String token) {

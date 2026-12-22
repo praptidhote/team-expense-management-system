@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
-import { Mail, Lock, Shield, ArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, ArrowRight, AlertCircle, Clock } from 'lucide-react';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionExpired = searchParams.get('expired') === 'true';
   const { login } = useAuth();
 
   const [formData, setFormData] = useState({
@@ -50,7 +52,7 @@ export const LoginPage = () => {
           E
         </div>
         <h2 className="text-3xl font-extrabold tracking-tight text-white">
-          Team Expense Portal
+          TeamExpense
         </h2>
         <p className="mt-2 text-sm text-slate-400">
           Sign in to manage submissions, approvals, and budgets
@@ -59,6 +61,13 @@ export const LoginPage = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow-2xl rounded-2xl sm:px-10 border border-slate-100">
+          {sessionExpired && !error && (
+            <div className="mb-5 flex items-center gap-2 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>Your session has expired. Please sign in again to continue.</span>
+            </div>
+          )}
+
           {error && (
             <div className="mb-5 flex items-center gap-2 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0" />

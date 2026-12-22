@@ -3,14 +3,15 @@ package com.expensemanagement.security;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import javax.crypto.SecretKey;
-import java.security.Key;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,15 +20,33 @@ import java.util.stream.Collectors;
 @Component
 public class JwtTokenProvider {
 
-    @Value("${app.jwt.secret}")
+    @Value("${app.jwt.secret:}")
     private String jwtSecret;
 
-    @Value("${app.jwt.expiration-ms}")
+    @Value("${app.jwt.expiration-ms:86400000}")
     private long jwtExpirationInMs;
 
+    private SecretKey signingKey;
+
+    @PostConstruct
+    public void init() {
+        if (StringUtils.hasText(jwtSecret)) {
+            byte[] keyBytes = Decoders.BASE64.decode(jwtSecret.trim());
+            if (keyBytes.length < 32) {
+                throw new IllegalStateException("JWT secret must be at least 256 bits (32 bytes) when Base64-decoded.");
+            }
+            this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        } else {
+            this.signingKey = Jwts.SIG.HS256.key().build();
+            log.warn("SECURITY NOTICE: JWT_SECRET environment variable is not set. Generated an ephemeral runtime HS256 key; tokens will reset on restart. Configure JWT_SECRET in production.");
+        }
+    }
+
     private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        if (this.signingKey == null) {
+            init();
+        }
+        return this.signingKey;
     }
 
     public String generateToken(Authentication authentication) {
@@ -47,7 +66,7 @@ public class JwtTokenProvider {
                 .claim("roles", roles)
                 .issuedAt(now)
                 .expiration(expiryDate)
-                .signWith(getSigningKey())
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
 

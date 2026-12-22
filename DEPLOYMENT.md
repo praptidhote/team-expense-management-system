@@ -37,9 +37,11 @@ This approach uses the root `Dockerfile` to compile the React frontend, package 
    - **Runtime**: Select **`Docker`** (Render automatically detects the root `Dockerfile`)
    - **Instance Type**: Select **`Free`**
 
-4. **Add Optional Environment Variables** (under *Advanced*):
-   - `JWT_SECRET`: `404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970`
+4. **Add Environment Variables** (under *Advanced*):
+   - `JWT_SECRET`: Generate a strong Base64-encoded 256-bit+ key locally (e.g., `openssl rand -base64 48`) — **never commit secrets to Git**
    - `UPLOAD_DIR`: `uploads/receipts`
+   - `H2_CONSOLE_ENABLED`: `false` *(disabled by default in production)*
+   - `CORS_ALLOWED_ORIGINS`: Comma-separated list of trusted origins (optional if using unified Docker deployment)
 
 5. **Deploy**:
    - Click **Create Web Service**.

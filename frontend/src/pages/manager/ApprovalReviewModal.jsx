@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -10,7 +10,28 @@ export const ApprovalReviewModal = ({ expense, isOpen, onClose, onSubmitReview }
   const [decision, setDecision] = useState('APPROVED');
   const [comments, setComments] = useState('');
   const [loading, setLoading] = useState(false);
+  const [receiptLoading, setReceiptLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setDecision('APPROVED');
+      setComments('');
+      setError('');
+    }
+  }, [expense?.id, isOpen]);
+
+  const handleViewReceipt = async () => {
+    if (!expense) return;
+    setReceiptLoading(true);
+    try {
+      await expenseService.openReceipt(expense.id);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to open receipt attachment.');
+    } finally {
+      setReceiptLoading(false);
+    }
+  };
 
   if (!expense) return null;
 
@@ -73,14 +94,14 @@ export const ApprovalReviewModal = ({ expense, isOpen, onClose, onSubmitReview }
             <span>Date: <strong>{formatDate(expense.expenseDate)}</strong></span>
             <span>Payment: <strong>{expense.paymentMethod}</strong></span>
             {expense.receiptUrl && (
-              <a
-                href={expenseService.getReceiptUrl(expense.id)}
-                target="_blank"
-                rel="noreferrer"
-                className="text-brand-600 font-medium hover:underline flex items-center gap-1"
+              <button
+                type="button"
+                onClick={handleViewReceipt}
+                disabled={receiptLoading}
+                className="text-brand-600 font-medium hover:underline flex items-center gap-1 disabled:opacity-50"
               >
-                <Download className="w-3.5 h-3.5" /> View Receipt
-              </a>
+                <Download className="w-3.5 h-3.5" /> {receiptLoading ? 'Opening...' : 'View Receipt'}
+              </button>
             )}
           </div>
         </div>

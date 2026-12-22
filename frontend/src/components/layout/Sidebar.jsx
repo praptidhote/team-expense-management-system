@@ -11,6 +11,7 @@ import {
   BarChart3,
   ShieldCheck,
   FileSpreadsheet,
+  History,
   X,
 } from 'lucide-react';
 
@@ -88,7 +89,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
                   Administration
                 </p>
                 <nav className="mt-2 space-y-1">
-                  <NavLink to="/admin" className={navItemClass} onClick={onClose}>
+                  <NavLink to="/admin" end className={navItemClass} onClick={onClose}>
                     <ShieldCheck className="w-4 h-4" />
                     Admin Overview
                   </NavLink>
@@ -101,7 +102,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
                     Categories
                   </NavLink>
                   <NavLink to="/admin/audit-logs" className={navItemClass} onClick={onClose}>
-                    <FileSpreadsheet className="w-4 h-4" />
+                    <History className="w-4 h-4" />
                     Audit Logs
                   </NavLink>
                 </nav>
@@ -126,8 +127,8 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
           {/* Footer Info */}
           <div className="pt-4 border-t border-slate-100 px-3">
-            <p className="text-[11px] text-slate-400 font-medium">Team Expense Management</p>
-            <p className="text-[10px] text-slate-400">Production Build v1.0.0</p>
+            <p className="text-[11px] text-slate-400 font-medium">TeamExpense</p>
+            <p className="text-[10px] text-slate-400">Expense Approval System v1.0.0</p>
           </div>
         </div>
       </aside>

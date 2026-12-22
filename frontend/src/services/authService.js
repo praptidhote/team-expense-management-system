@@ -24,6 +24,11 @@ export const authService = {
     return res.data;
   },
 
+  getPublicManagers: async () => {
+    const res = await api.get('/auth/managers');
+    return res.data;
+  },
+
   logout: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');

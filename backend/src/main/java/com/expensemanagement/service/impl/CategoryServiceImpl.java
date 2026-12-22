@@ -50,12 +50,13 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     @Transactional
     public CategoryResponse createCategory(CategoryRequest request) {
-        if (categoryRepository.existsByNameIgnoreCase(request.getName())) {
-            throw new BadRequestException("Category with name '" + request.getName() + "' already exists");
+        String trimmedName = request.getName().trim();
+        if (categoryRepository.existsByNameIgnoreCase(trimmedName)) {
+            throw new BadRequestException("Category with name '" + trimmedName + "' already exists");
         }
 
         ExpenseCategory category = ExpenseCategory.builder()
-                .name(request.getName().trim())
+                .name(trimmedName)
                 .description(request.getDescription())
                 .active(request.getActive() != null ? request.getActive() : true)
                 .build();

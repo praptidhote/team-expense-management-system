@@ -12,17 +12,11 @@ export const reportService = {
   },
 
   downloadCsv: async (params = {}) => {
-    const query = new URLSearchParams(params).toString();
-    const token = localStorage.getItem('token');
-    const response = await fetch(`/api/reports/export/csv?${query}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    const blob = await api.get('/reports/export/csv', {
+      params,
+      responseType: 'blob',
     });
 
-    if (!response.ok) throw new Error('Download failed');
-
-    const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

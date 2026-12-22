@@ -217,7 +217,10 @@ export const ExpenseReportsPage = () => {
         <h2 className="text-xl font-bold text-slate-900">Company Expense Report</h2>
         <p className="text-xs text-slate-500">
           Generated on {new Date().toLocaleDateString()} | Filtered by:{' '}
-          {status || 'All Statuses'}, Category: {categoryId ? 'Selected' : 'All'}
+          {status || 'All Statuses'}, Category:{' '}
+          {categoryId
+            ? categories.find((c) => String(c.value) === String(categoryId))?.label || 'Selected'
+            : 'All'}
         </p>
       </div>
 

@@ -130,4 +130,28 @@ class ReportServiceTest {
         assertTrue(csvContent.contains("Expense Alpha"));
         assertTrue(csvContent.contains("150.00"));
     }
+
+    @Test
+    @DisplayName("Should neutralize CSV formula injection payloads")
+    void exportReportCsv_NeutralizesFormulas() throws Exception {
+        Expense formulaExpense = Expense.builder()
+                .id(3L)
+                .user(employeeUser)
+                .category(category)
+                .title("=CMD|' /C calc'!A0")
+                .description("+SUM(A1:A2)")
+                .amount(new BigDecimal("10.00"))
+                .currency("USD")
+                .expenseDate(LocalDate.now())
+                .paymentMethod(PaymentMethod.CASH)
+                .status(ExpenseStatus.PENDING)
+                .build();
+        when(expenseRepository.findAll(any(Specification.class))).thenReturn(List.of(formulaExpense));
+
+        InputStreamResource resource = reportService.exportReportCsv(null, null, null, null, null);
+        String csvContent = new String(resource.getInputStream().readAllBytes());
+
+        assertTrue(csvContent.contains("\"'=CMD"));
+        assertTrue(csvContent.contains("\"'+SUM"));
+    }
 }

@@ -20,6 +20,7 @@ import com.expensemanagement.service.ExpenseService;
 import com.expensemanagement.service.FileStorageService;
 import com.expensemanagement.service.NotificationService;
 import com.expensemanagement.specification.ExpenseSpecification;
+import com.expensemanagement.util.ExpenseMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -148,6 +149,10 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         ExpenseCategory category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("ExpenseCategory", "id", request.getCategoryId()));
+
+        if (!category.isActive() && (expense.getCategory() == null || !expense.getCategory().getId().equals(category.getId()))) {
+            throw new BadRequestException("The selected expense category is inactive");
+        }
 
         if (request.getExpenseDate().isAfter(LocalDate.now())) {
             throw new BadRequestException("Expense date cannot be in the future");
@@ -320,27 +325,6 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     private ExpenseResponse mapToResponse(Expense e) {
-        return ExpenseResponse.builder()
-                .id(e.getId())
-                .userId(e.getUser() != null ? e.getUser().getId() : null)
-                .submitterName(e.getUser() != null ? e.getUser().getFullName() : null)
-                .submitterEmail(e.getUser() != null ? e.getUser().getEmail() : null)
-                .categoryId(e.getCategory() != null ? e.getCategory().getId() : null)
-                .categoryName(e.getCategory() != null ? e.getCategory().getName() : null)
-                .title(e.getTitle())
-                .description(e.getDescription())
-                .amount(e.getAmount())
-                .currency(e.getCurrency())
-                .expenseDate(e.getExpenseDate())
-                .paymentMethod(e.getPaymentMethod())
-                .status(e.getStatus())
-                .receiptUrl(e.getReceiptUrl())
-                .receiptOriginalName(e.getReceiptOriginalName())
-                .receiptContentType(e.getReceiptContentType())
-                .receiptSizeBytes(e.getReceiptSizeBytes())
-                .notes(e.getNotes())
-                .createdAt(e.getCreatedAt())
-                .updatedAt(e.getUpdatedAt())
-                .build();
+        return ExpenseMapper.toResponse(e);
     }
 }

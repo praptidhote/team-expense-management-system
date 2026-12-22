@@ -27,6 +27,18 @@ export const ExpenseDetailsPage = () => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [receiptLoading, setReceiptLoading] = useState(false);
+
+  const handleViewReceipt = async () => {
+    setReceiptLoading(true);
+    try {
+      await expenseService.openReceipt(expense.id);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Unable to open receipt file. Please try again.');
+    } finally {
+      setReceiptLoading(false);
+    }
+  };
 
   useEffect(() => {
     const loadDetails = async () => {
@@ -124,16 +136,16 @@ export const ExpenseDetailsPage = () => {
                         </p>
                       </div>
                     </div>
-                    <a
-                      href={expenseService.getReceiptUrl(expense.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Download}
+                      loading={receiptLoading}
+                      onClick={handleViewReceipt}
                       className="shrink-0"
                     >
-                      <Button variant="secondary" size="sm" icon={Download}>
-                        View Receipt
-                      </Button>
-                    </a>
+                      View Receipt
+                    </Button>
                   </div>
                 ) : (
                   <p className="text-xs text-slate-400 italic">No receipt file uploaded</p>

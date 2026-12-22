@@ -5,7 +5,7 @@ import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Modal } from '../../components/common/Modal';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
-import { PlusCircle, Edit2, Trash2, Tag, AlertCircle } from 'lucide-react';
+import { PlusCircle, Edit2, Trash2, RotateCcw, Tag, AlertCircle } from 'lucide-react';
 
 export const CategoryManagementPage = () => {
   const [categories, setCategories] = useState([]);
@@ -78,6 +78,19 @@ export const CategoryManagementPage = () => {
     }
   };
 
+  const handleReactivate = async (cat) => {
+    try {
+      await categoryService.updateCategory(cat.id, {
+        name: cat.name,
+        description: cat.description || '',
+        active: true,
+      });
+      loadCategories();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to reactivate category');
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -135,7 +148,7 @@ export const CategoryManagementPage = () => {
                         >
                           Edit
                         </Button>
-                        {c.active && (
+                        {c.active ? (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -144,6 +157,16 @@ export const CategoryManagementPage = () => {
                             onClick={() => handleDeactivate(c.id, c.name)}
                           >
                             Deactivate
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                            icon={RotateCcw}
+                            onClick={() => handleReactivate(c)}
+                          >
+                            Reactivate
                           </Button>
                         )}
                       </div>

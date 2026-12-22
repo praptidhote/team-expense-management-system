@@ -39,6 +39,14 @@ public class CsvGeneratorUtil {
 
     private static String escapeSpecialChars(String data) {
         if (data == null) return "";
-        return data.replace("\"", "\"\"").replace("\n", " ").replace("\r", " ");
+        String sanitized = data.replace("\"", "\"\"").replace("\n", " ").replace("\r", " ");
+        // Neutralize spreadsheet formula injection (CSV Injection / CWE-1236)
+        if (!sanitized.isEmpty()) {
+            char first = sanitized.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t') {
+                sanitized = "'" + sanitized;
+            }
+        }
+        return sanitized;
     }
 }

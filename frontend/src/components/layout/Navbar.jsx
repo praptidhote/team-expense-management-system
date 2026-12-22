@@ -29,7 +29,7 @@ export const Navbar = ({ onToggleSidebar }) => {
             E
           </div>
           <span className="font-bold text-slate-900 tracking-tight text-base sm:text-lg">
-            Expensify<span className="text-brand-600">Enterprise</span>
+            Team<span className="text-brand-600">Expense</span>
           </span>
         </div>
       </div>

@@ -145,4 +145,37 @@ class AuthServiceTest {
         assertThrows(BadRequestException.class, () -> authService.register(request));
         verify(userRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Should ignore client-supplied ADMIN role during public registration (prevent privilege escalation)")
+    void register_AdminRoleAttempt_ForcesEmployeeRole() {
+        RegisterRequest request = new RegisterRequest();
+        request.setFirstName("Eve");
+        request.setLastName("Tester");
+        request.setEmail("eve.tester@company.com");
+        request.setPassword("Password123!");
+        request.setRole("ADMIN");
+
+        when(userRepository.existsByEmail("eve.tester@company.com")).thenReturn(false);
+        when(roleRepository.findByName(RoleName.ROLE_EMPLOYEE)).thenReturn(Optional.of(employeeRole));
+        when(passwordEncoder.encode("Password123!")).thenReturn("encoded_pass");
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(42L);
+            return saved;
+        });
+
+        Authentication auth = mock(Authentication.class);
+        when(authenticationManager.authenticate(any())).thenReturn(auth);
+        when(tokenProvider.generateToken(auth)).thenReturn("mock.jwt.token");
+
+        AuthResponse response = authService.register(request);
+
+        assertNotNull(response);
+        assertTrue(response.getRoles().contains("ROLE_EMPLOYEE"));
+        assertFalse(response.getRoles().contains("ROLE_ADMIN"));
+        assertFalse(response.getRoles().contains("ROLE_MANAGER"));
+        verify(roleRepository).findByName(RoleName.ROLE_EMPLOYEE);
+        verify(roleRepository, never()).findByName(RoleName.ROLE_ADMIN);
+    }
 }

@@ -24,8 +24,12 @@ public class RegisterRequest {
     @Size(min = 6, max = 100, message = "Password must be at least 6 characters")
     private String password;
 
+    @Size(max = 100, message = "Department cannot exceed 100 characters")
     private String department;
+
+    @Size(max = 100, message = "Job title cannot exceed 100 characters")
     private String jobTitle;
+
     private Long managerId;
-    private String role; // optional during registration: EMPLOYEE, MANAGER
+    private String role; // Ignored on public self-registration; always defaults to ROLE_EMPLOYEE
 }

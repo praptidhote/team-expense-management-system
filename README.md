@@ -426,31 +426,32 @@ The login portal on the live website (**[https://team-expense-management-system.
 | **Manager** | `manager@company.com` | `Manager123!` | Review direct report requests, approve, reject with reasons |
 | **Admin** | `admin@company.com` | `Admin123!` | Executive dashboard, manage users & managers, category CRUD, reports |
 
-You can also register a brand new account from the registration page or use:
-- **Verified Custom Account**: `praptidhote6509@gmail.com` / `Password123!`
+You can also register a brand new Employee account directly from the registration page.
 
 ---
 
 ## 11. Testing & Build Verification
 
-### Backend Automated Test Suite (18 Tests Passing)
+### Backend Automated Test Suite (25 Tests Passing)
 ```
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
+[INFO] Running com.expensemanagement.security.SecurityIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.expensemanagement.service.ApprovalServiceTest
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.expensemanagement.service.AuthServiceTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.expensemanagement.service.ExpenseServiceTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.expensemanagement.service.ReportServiceTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running com.expensemanagement.service.UserServiceTest
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.expensemanagement.service.UserServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] 
 [INFO] Results:
-[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 ```
@@ -517,7 +518,7 @@ Every screen in the application is built with a responsive enterprise UI (React 
   - Comprehensive registration form collecting First Name, Last Name, Corporate Email, Password, Department, Job Title, Assigned Reporting Manager, and Account Role.
   - Dynamic dropdown populated from the backend database with active managers for hierarchical routing.
   - Password strength verification with show/hide toggle.
-- **Behind the Scenes**: Validates corporate email uniqueness, hashes password with BCrypt (10 rounds), assigns `ROLE_EMPLOYEE`, establishes self-referential foreign key relationship to assigned manager, and writes initial `USER_REGISTER` audit event.
+- **Behind the Scenes**: Validates corporate email uniqueness, hashes password with BCrypt, enforces `ROLE_EMPLOYEE` on public self-registration (preventing privilege escalation), validates any selected manager against active manager accounts, and writes an initial `USER_REGISTER` audit event.
 
 ---
 
@@ -547,7 +548,7 @@ Every screen in the application is built with a responsive enterprise UI (React 
   - Detailed business justification textarea and optional client billable project code notes.
   - Drag-and-drop receipt upload dropzone supporting PDF, PNG, and JPG formats up to 5MB.
   - Date picker enforcing `@PastOrPresent` validation rule (future dates are blocked with clear feedback).
-- **Behind the Scenes**: Backend verifies MIME type, sanitizes file names with UUID prefixes to prevent directory traversal attacks, stores file to secure storage directory, creates `Expense` in `PENDING` state, logs initial status history, and dispatches in-app notification to the employee's assigned manager.
+- **Behind the Scenes**: Backend verifies file extension, MIME type, **and magic bytes (file signature)**, enforces path containment inside the upload directory, sanitizes filenames with UUID prefixes, stores the file, creates `Expense` in `PENDING` state, logs initial status history, and dispatches an in-app notification to the employee's assigned manager. Receipts are served securely through an authenticated Blob request with `X-Content-Type-Options: nosniff`.
 
 ---
 
@@ -626,12 +627,12 @@ Every screen in the application is built with a responsive enterprise UI (React 
 
 ![Screenshot 10: Workforce User Management & Hierarchy Directory](docs/screenshots/10-user-management-directory.png)
 
-- **Route & API**: `/admin/users` &rarr; `GET /api/users` & `PATCH /api/users/{id}/manager` & `PATCH /api/users/{id}/status`
+- **Route & API**: `/admin/users` &rarr; `GET /api/users`, `PUT /api/users/{id}/assign-manager`, `PUT /api/users/{id}/status`
 - **Key Features & UI Highlights**:
   - Workforce data table displaying Employee Name, Corporate Email, Department & Title, Role badge (`EMPLOYEE`, `MANAGER`, `ADMIN`), Assigned Manager, Account Status (`Active` / `Inactive`), and Action buttons.
   - Interactive `Assign Manager` button opens a modal to dynamically change or reassign an employee's approval hierarchy.
   - `Deactivate` / `Activate` buttons to instantly revoke or restore employee system login privileges without deleting history.
-- **Behind the Scenes**: Controller is protected by `@PreAuthorize("hasRole('ADMIN')")`. Manager assignment validates against circular hierarchy chains and self-assignment, updating audit logs for governance compliance.
+- **Behind the Scenes**: Controller is protected by `@PreAuthorize("hasRole('ADMIN')")`. Manager assignment validates against both self-assignment and multi-hop circular hierarchy chains (`A → B → A`), prevents admins from deactivating their own account, and revokes API access for deactivated users immediately in `JwtAuthenticationFilter`.
 
 ---
 
@@ -640,7 +641,7 @@ Every screen in the application is built with a responsive enterprise UI (React 
 
 ![Screenshot 11: Expense Categories & Budget Classification](docs/screenshots/11-category-management.png)
 
-- **Route & API**: `/admin/categories` &rarr; `GET /api/categories` & `POST /api/categories` & `PUT /api/categories/{id}`
+- **Route & API**: `/admin/categories` &rarr; `GET /api/categories/all`, `POST /api/categories`, `PUT /api/categories/{id}`, `DELETE /api/categories/{id}`
 - **Key Features & UI Highlights**:
   - Management table listing all 8 standardized expense categories: Travel, Food & Meals, Accommodation, Office Supplies, Internet & Phone, Software & Tools, Transportation, and Other.
   - Description column detailing company reimbursement rules (e.g., *"Developer software licenses, cloud tools, SaaS subscriptions"*).
@@ -660,7 +661,7 @@ Every screen in the application is built with a responsive enterprise UI (React 
   - Live calculated aggregate summary cards: **Total Filtered Volume** ($2,340.99 across 10 records), **Approved Claims** (6 signed off), **Pending Review** (3 awaiting decision), and **Rejected Requests** (1 declined).
   - Data table with ID, Submitter Name, Email, Title & Category, Expense Date, Payment Method, Status badge, and Amount.
   - Export triggers: `Export to CSV` (streams an RFC 4180 CSV file directly from the Spring Boot backend) and `Print Report` (triggers browser print stylesheet with headers, totals, and signatures formatted for accounting filing).
-- **Behind the Scenes**: `ReportServiceImpl` uses dynamic Spring Data JPA `Specification<Expense>` criteria queries to apply only selected filters, calculating exact sum totals using `CriteriaBuilder.sum()` with `BigDecimal`.
+- **Behind the Scenes**: `ReportServiceImpl` uses dynamic Spring Data JPA `Specification<Expense>` criteria queries to apply selected filters, computes exact `BigDecimal` totals and status counts in the service layer, and exports CSV files with formula-injection neutralization (CWE-1236).
 
 ---
 
@@ -689,8 +690,8 @@ When pushing this codebase to your GitHub profile, commit in progressive, profes
    - Add `JwtTokenProvider`, `JwtAuthenticationFilter`, `UserPrincipal`, `CorsConfig`, and `SecurityConfig`.
 4. **`feat(service): implement core expense submission, approval workflow, and audit logging`**
    - Add `ExpenseServiceImpl`, `ApprovalServiceImpl`, `ReportServiceImpl`, `FileStorageServiceImpl`, and `NotificationServiceImpl`.
-5. **`test(backend): add unit and integration test suite with junit 5 and mockito`**
-   - Add unit tests for Auth, Approval, Expense, Report, and User services (18 tests).
+5. **`test(backend): add unit and security integration test suite with junit 5 and mockito`**
+   - Add service unit tests and MockMvc `SecurityIntegrationTest` covering 401/403 RBAC, privilege escalation, and deactivated JWT revocation (25 tests).
 6. **`feat(frontend): build react 18 spa with tailwind css and role-based dashboards`**
    - Implement Employee, Manager, and Admin dashboards, forms, Recharts visualizations, and Axios interceptors.
 7. **`docs: add comprehensive readme with architecture diagrams, api specs, and setup instructions`**

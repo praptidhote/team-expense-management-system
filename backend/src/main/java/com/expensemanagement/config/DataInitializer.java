@@ -1,13 +1,16 @@
 package com.expensemanagement.config;
 
 import com.expensemanagement.entity.Expense;
+import com.expensemanagement.entity.ExpenseApproval;
 import com.expensemanagement.entity.ExpenseCategory;
 import com.expensemanagement.entity.ExpenseStatusHistory;
 import com.expensemanagement.entity.Role;
 import com.expensemanagement.entity.User;
+import com.expensemanagement.enums.ApprovalDecision;
 import com.expensemanagement.enums.ExpenseStatus;
 import com.expensemanagement.enums.PaymentMethod;
 import com.expensemanagement.enums.RoleName;
+import com.expensemanagement.repository.ExpenseApprovalRepository;
 import com.expensemanagement.repository.ExpenseCategoryRepository;
 import com.expensemanagement.repository.ExpenseRepository;
 import com.expensemanagement.repository.ExpenseStatusHistoryRepository;
@@ -34,6 +37,7 @@ public class DataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final ExpenseCategoryRepository categoryRepository;
     private final ExpenseRepository expenseRepository;
+    private final ExpenseApprovalRepository approvalRepository;
     private final ExpenseStatusHistoryRepository historyRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -181,6 +185,12 @@ public class DataInitializer implements CommandLineRunner {
                         .changedBy(manager)
                         .changeReason("Approved: verified receipt and attendee list")
                         .build());
+                approvalRepository.save(ExpenseApproval.builder()
+                        .expense(s2)
+                        .reviewer(manager)
+                        .decision(ApprovalDecision.APPROVED)
+                        .comments("Approved: verified receipt and attendee list")
+                        .build());
             }
 
             if (software != null) {
@@ -202,6 +212,12 @@ public class DataInitializer implements CommandLineRunner {
                         .newStatus(ExpenseStatus.APPROVED)
                         .changedBy(manager)
                         .changeReason("Approved software license")
+                        .build());
+                approvalRepository.save(ExpenseApproval.builder()
+                        .expense(s3)
+                        .reviewer(manager)
+                        .decision(ApprovalDecision.APPROVED)
+                        .comments("Approved software license")
                         .build());
             }
 

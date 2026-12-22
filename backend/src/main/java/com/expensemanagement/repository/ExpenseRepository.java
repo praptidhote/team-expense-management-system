@@ -31,13 +31,13 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpec
     @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.id = :userId AND e.status = :status")
     BigDecimal sumAmountByUserIdAndStatus(@Param("userId") Long userId, @Param("status") ExpenseStatus status);
 
-    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.id = :userId")
+    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.id = :userId AND e.status <> 'CANCELLED'")
     BigDecimal sumTotalAmountByUserId(@Param("userId") Long userId);
 
     @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.manager.id = :managerId AND e.status = :status")
     BigDecimal sumAmountByManagerIdAndStatus(@Param("managerId") Long managerId, @Param("status") ExpenseStatus status);
 
-    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.manager.id = :managerId")
+    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.user.manager.id = :managerId AND e.status <> 'CANCELLED'")
     BigDecimal sumTotalAmountByManagerId(@Param("managerId") Long managerId);
 
     @Query("SELECT COUNT(e) FROM Expense e WHERE e.user.manager.id = :managerId AND e.status = :status")
@@ -51,20 +51,20 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpec
     @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.status = :status")
     BigDecimal sumAmountByStatus(@Param("status") ExpenseStatus status);
 
-    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e")
+    @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.status <> 'CANCELLED'")
     BigDecimal sumTotalCompanyAmount();
 
-    @Query("SELECT e.category.name, COALESCE(SUM(e.amount), 0) FROM Expense e GROUP BY e.category.name")
+    @Query("SELECT e.category.name, COALESCE(SUM(e.amount), 0) FROM Expense e WHERE e.status <> 'CANCELLED' GROUP BY e.category.name")
     List<Object[]> findCategorySpendingSummary();
 
     @Query("SELECT FUNCTION('YEAR', e.expenseDate), FUNCTION('MONTH', e.expenseDate), COALESCE(SUM(e.amount), 0) " +
-           "FROM Expense e WHERE e.expenseDate >= :startDate " +
+           "FROM Expense e WHERE e.expenseDate >= :startDate AND e.status <> 'CANCELLED' " +
            "GROUP BY FUNCTION('YEAR', e.expenseDate), FUNCTION('MONTH', e.expenseDate) " +
            "ORDER BY FUNCTION('YEAR', e.expenseDate), FUNCTION('MONTH', e.expenseDate)")
     List<Object[]> findMonthlyCompanySpending(@Param("startDate") LocalDate startDate);
 
     @Query("SELECT FUNCTION('YEAR', e.expenseDate), FUNCTION('MONTH', e.expenseDate), COALESCE(SUM(e.amount), 0) " +
-           "FROM Expense e WHERE e.user.id = :userId AND e.expenseDate >= :startDate " +
+           "FROM Expense e WHERE e.user.id = :userId AND e.expenseDate >= :startDate AND e.status <> 'CANCELLED' " +
            "GROUP BY FUNCTION('YEAR', e.expenseDate), FUNCTION('MONTH', e.expenseDate) " +
            "ORDER BY FUNCTION('YEAR', e.expenseDate), FUNCTION('MONTH', e.expenseDate)")
     List<Object[]> findMonthlyUserSpending(@Param("userId") Long userId, @Param("startDate") LocalDate startDate);

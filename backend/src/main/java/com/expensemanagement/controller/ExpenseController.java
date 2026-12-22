@@ -87,16 +87,23 @@ public class ExpenseController {
     }
 
     @GetMapping("/{id}/receipt")
-    public ResponseEntity<Resource> downloadReceipt(@PathVariable Long id) throws IOException {
+    public ResponseEntity<Resource> downloadReceipt(@PathVariable Long id) {
         Resource resource = expenseService.getReceiptResource(id);
-        String contentType = Files.probeContentType(resource.getFile().toPath());
-        if (contentType == null) {
-            contentType = "application/octet-stream";
+        String filename = resource.getFilename() != null ? resource.getFilename() : "receipt";
+        String lower = filename.toLowerCase();
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        if (lower.endsWith(".pdf")) {
+            mediaType = MediaType.APPLICATION_PDF;
+        } else if (lower.endsWith(".png")) {
+            mediaType = MediaType.IMAGE_PNG;
+        } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            mediaType = MediaType.IMAGE_JPEG;
         }
 
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .contentType(mediaType)
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename.replaceAll("[^a-zA-Z0-9._-]", "_") + "\"")
                 .body(resource);
     }
 }
